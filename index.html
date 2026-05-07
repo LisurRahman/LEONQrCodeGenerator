@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta name="description" content="Professional QR Code Generator – Create, customize and download high-quality QR codes instantly. Free, static and client-side tool.">
+  <link rel="icon" type="image/png" href="LEON QrCode.png">
+  <title>LEON QR Code Generator</title>
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- QR Code Generation Library (Canvas) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0f4fa 0%, #e6edf4 100%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main card container */
+    .qr-card {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(0px);
+      border-radius: 2.5rem;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    /* Header area */
+    .qr-header {
+      padding: 1.8rem 2rem 1.2rem 2rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+    }
+
+    .qr-header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #3e82f8);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .qr-header h1 i {
+      background: none;
+      color: #3e82f8;
+      font-size: 2rem;
+      background-clip: unset;
+      -webkit-background-clip: unset;
+    }
+
+    .subtitle {
+      color: #5a6e8a;
+      font-weight: 500;
+      margin-top: 0.5rem;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Main content */
+    .qr-body {
+      padding: 2rem;
+    }
+
+    /* Input section */
+    .input-group {
+      margin-bottom: 2rem;
+    }
+
+    .input-label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1f2a44;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-label i {
+      color: #3b6ea0;
+      font-size: 1rem;
+    }
+
+    .qr-textarea {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      font-size: 1rem;
+      font-family: 'Inter', monospace;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 1.25rem;
+      background: #fefefe;
+      transition: all 0.2s;
+      resize: vertical;
+      font-weight: 500;
+      color: #0a1c2f;
+    }
+
+    .qr-textarea:focus {
+      border-color: #3b82f6;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+    }
+
+    /* controls grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+      background: #fafcff;
+      padding: 1rem 0;
+      border-radius: 1.5rem;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .control-item label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #4a5b7a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select, .color-input {
+      background: white;
+      border: 1px solid #cfdfed;
+      border-radius: 2rem;
+      padding: 0.6rem 1rem;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    select:hover, .color-input:hover {
+      border-color: #5f8bb3;
+    }
+
+    .color-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      background: white;
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 32px;
+      border: 1px solid #cfdfed;
+      border-radius: 12px;
+      cursor: pointer;
+      background: white;
+      padding: 2px;
+    }
+
+    .color-preview {
+      display: inline-block;
+      font-size: 0.8rem;
+    }
+
+    /* action buttons */
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1.5rem 0 2rem 0;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0.85rem 1.8rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 2.5rem;
+      transition: all 0.25s;
+      cursor: pointer;
+      border: none;
+      font-family: 'Inter', system-ui;
+    }
+
+    .btn-primary {
+      background: linear-gradient(105deg, #3b82f6);
+      color: white;
+      box-shadow: 0 5px 12px rgba(31,58,95,0.25);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(105deg, #142b48, #1f3f66);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-secondary {
+      background: #f0f4fa;
+      color: #1f3a5f;
+      border: 1px solid #cddae9;
+    }
+
+    .btn-secondary:hover {
+      background: #e5edf6;
+      transform: translateY(-1px);
+    }
+
+    /* qr preview panel */
+    .qr-preview {
+      background: #ffffff;
+      border-radius: 2rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02), inset 0 1px 0 rgba(255,255,255,0.8);
+      text-align: center;
+      border: 1px solid #ecf3fa;
+      margin-top: 0.5rem;
+    }
+
+    .qr-canvas-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #ffffff;
+      border-radius: 1.5rem;
+      padding: 1rem;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 1rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      transition: all 0.2s;
+    }
+
+    .qr-info {
+      margin-top: 1.2rem;
+      font-size: 0.8rem;
+      background: #f7fafd;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      color: #3271ae;
+    }
+
+    .status-msg {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: #f1f5f9;
+      padding: 0.6rem 1rem;
+      border-radius: 3rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #2c3e66;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 1.8rem;
+      font-size: 0.7rem;
+      color: #6982a0;
+      border-top: 1px solid #eef3fc;
+      padding-top: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem;
+      }
+      .qr-body {
+        padding: 1.5rem;
+      }
+      .btn {
+        padding: 0.7rem 1.4rem;
+      }
+      .controls-grid {
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="qr-card">
+  <div class="qr-header">
+    <h1>
+      <i class="fas fa-qrcode"></i> 
+      LEON QrCode 
+    </h1>
+    <div class="subtitle">
+      <i class="fas fa-magic"></i> Instant, high‑precision QR codes — fully client‑side & secure
+    </div>
+  </div>
+  <div class="qr-body">
+    <!-- Text / URL input -->
+    <div class="input-group">
+      <div class="input-label">
+        <i class="fas fa-pen-alt"></i> Content to encode
+      </div>
+      <textarea id="qrTextInput" rows="2" class="qr-textarea" placeholder="Enter any text, URL, contact info, or WiFi credentials ...">https://github.com/LisurRahman/LEONQrCodeGenerator</textarea>
+    </div>
+
+    <!-- customization grid -->
+    <div class="controls-grid">
+      <div class="control-item">
+        <label><i class="fas fa-expand-alt"></i> Size (px)</label>
+        <select id="qrSizeSelect">
+          <option value="180">180 px (Small)</option>
+          <option value="240">240 px</option>
+          <option value="300" selected>300 px (Standard)</option>
+          <option value="400">400 px (Large)</option>
+          <option value="500">500 px (HD)</option>
+        </select>
+      </div>
+      <div class="control-item">
+        <label><i class="fas fa-shield-alt"></i> Error Correction</label>
+        <select id="errorCorrectionSelect">
+          <option value="L">L (7% recovery)</option>
+          <option value="M" selected>M (15% recovery) — Recommended</option>
+          <option value="Q">Q (25% recovery)</option>
+          <option value="H">H (30% recovery)</option>
+        </select>
+      </div>
+      <div class="control-item">
+        <label><i class="fas fa-border-all"></i> Margin (Modules)</label>
+        <select id="marginSelect">
+          <option value="1">1 — Compact</option>
+          <option value="2" selected>2 — Standard</option>
+          <option value="3">3 — Relaxed</option>
+          <option value="4">4 — Extra spacing</option>
+        </select>
+      </div>
+      <div class="control-item">
+        <label><i class="fas fa-palette"></i> Foreground / Background</label>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <input type="color" id="foregroundColor" value="#000000">
+            <span style="font-size: 0.7rem;">Dark</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <input type="color" id="backgroundColor" value="#FFFFFF">
+            <span style="font-size: 0.7rem;">Light</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="action-buttons">
+      <button id="generateBtn" class="btn btn-primary"><i class="fas fa-sync-alt"></i> Generate QR Code</button>
+      <button id="downloadBtn" class="btn btn-secondary"><i class="fas fa-download"></i> Download PNG</button>
+    </div>
+
+    <!-- QR Display Area -->
+    <div class="qr-preview">
+      <div class="qr-canvas-wrapper">
+        <canvas id="qrCanvas" width="300" height="300" style="width: 100%; height: auto; max-width: 360px;"></canvas>
+      </div>
+      <div class="qr-info" id="qrDataInfo">
+        <i class="fas fa-info-circle"></i> <span id="qrContentPreview">Ready — generate QR</span>
+      </div>
+      <div id="statusMessage" class="status-msg">
+        <i class="fas fa-check-circle"></i> Professional QR engine active
+      </div>
+    </div>
+    <div class="footer-note">
+      <i class="fas fa-lock"></i> 100% client side · No tracking · High resolution export
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // DOM elements mapping
+    const textInput = document.getElementById('qrTextInput');
+    const sizeSelect = document.getElementById('qrSizeSelect');
+    const eccSelect = document.getElementById('errorCorrectionSelect');
+    const marginSelect = document.getElementById('marginSelect');
+    const fgColorPicker = document.getElementById('foregroundColor');
+    const bgColorPicker = document.getElementById('backgroundColor');
+    const generateBtn = document.getElementById('generateBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const canvas = document.getElementById('qrCanvas');
+    const qrContentPreviewSpan = document.getElementById('qrContentPreview');
+    const statusDiv = document.getElementById('statusMessage');
+
+    // Helper to update status (success, warning, error)
+    function setStatus(type, message, isError = false) {
+      statusDiv.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-triangle' : (type === 'success' ? 'fa-check-circle' : 'fa-info-circle')}"></i> ${message}`;
+      if (isError) {
+        statusDiv.style.background = "#ffe6e5";
+        statusDiv.style.color = "#b91c1c";
+      } else {
+        statusDiv.style.background = "#f1f5f9";
+        statusDiv.style.color = "#2c3e66";
+      }
+    }
+
+    // Update preview text under canvas
+    function updatePreviewText(content) {
+      let preview = content;
+      if (preview.length > 48) {
+        preview = preview.substring(0, 45) + '...';
+      }
+      qrContentPreviewSpan.innerText = preview || '(empty content)';
+    }
+
+    // Core QR generation function using QRCode library (toCanvas)
+    async function generateQRCode() {
+      let rawText = textInput.value;
+      // Validation: if empty after trimming, show error and do NOT overwrite existing QR
+      if (!rawText.trim()) {
+        setStatus('error', '❌ Cannot generate QR: content is empty. Please enter text or URL.', true);
+        updatePreviewText('(empty)');
+        return false;
+      }
+
+      // Get options from UI
+      const width = parseInt(sizeSelect.value, 10);
+      const errorCorrectionLevel = eccSelect.value;
+      const margin = parseInt(marginSelect.value, 10);
+      const darkColor = fgColorPicker.value;
+      const lightColor = bgColorPicker.value;
+
+      // validate colors contrast loosely (optional, but check if same color warning)
+      if (darkColor.toUpperCase() === lightColor.toUpperCase()) {
+        setStatus('warning', '⚠️ Foreground and background colors are identical — QR code may not be scannable.', false);
+      } else {
+        setStatus('info', '⏳ Generating high-quality QR code...', false);
+      }
+
+      // options according to qrcode library (toCanvas)
+      const qrOptions = {
+        width: width,
+        margin: margin,
+        errorCorrectionLevel: errorCorrectionLevel,
+        color: {
+          dark: darkColor,
+          light: lightColor
+        }
+      };
+
+      try {
+        // Qrcode library returns a promise if callback omitted, but to stay safe use callback wrapper
+        await new Promise((resolve, reject) => {
+          QRCode.toCanvas(canvas, rawText, qrOptions, function(error) {
+            if (error) {
+              reject(error);
+            } else {
+              resolve();
+            }
+          });
+        });
+        // Success
+        setStatus('success', `✓ QR generated | Dimensions: ${width}px · ECC: ${errorCorrectionLevel} · Margin: ${margin}`);
+        updatePreviewText(rawText);
+        return true;
+      } catch (err) {
+        console.error("QR Generation Error:", err);
+        let errorMsg = "Failed to generate QR code. ";
+        if (err.message && err.message.includes("code length overflow")) {
+          errorMsg = "❌ Text content is too long for selected error correction. Try higher correction level? (H level has limited capacity) or shorten input.";
+        } else if (err.message) {
+          errorMsg += err.message;
+        } else {
+          errorMsg += "Unsupported data or invalid parameters.";
+        }
+        setStatus('error', errorMsg, true);
+        updatePreviewText("⚠️ Generation error");
+        // Clear canvas to avoid confusion? we keep previous but clear? optional: leave as is
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f5f5f5";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return false;
+      }
+    }
+
+    // Download canvas as PNG with high quality
+    function downloadQR() {
+      // Ensure canvas has valid content (check if not empty by checking if any drawing)
+      if (!canvas || !canvas.toDataURL) {
+        setStatus('error', 'Cannot download: canvas not ready.', true);
+        return;
+      }
+      // Additional check: if canvas appears blank (width>0 but the generated QR might be missing content)
+      // We can also attempt to generate once if data from last user generation is recent? but we don't force.
+      // Try to export regardless.
+      try {
+        // get png data
+        const dataURL = canvas.toDataURL('image/png');
+        if (dataURL === 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==') {
+          // extremely small blank fallback, means canvas was cleared or not generated
+          setStatus('error', 'No QR image available. Generate a QR code first.', true);
+          return;
+        }
+        const link = document.createElement('a');
+        const timestamp = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+        let fileName = `nexqr_${timestamp}.png`;
+        let contentText = textInput.value.trim().substring(0, 20).replace(/[^a-z0-9]/gi, '_');
+        if(contentText) fileName = `QR_${contentText}_${timestamp}.png`;
+        link.download = fileName;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setStatus('success', '✓ QR code exported as PNG successfully', false);
+      } catch(e) {
+        setStatus('error', 'Download failed: ' + e.message, true);
+      }
+    }
+
+    // Initial load: generate default QR code using current fields (with default text)
+    function initDefaultQR() {
+      // ensure default fields are set: text area has pre-defined demo text
+      // We set it automatically
+      const defaultText = textInput.value.trim();
+      if(!defaultText) {
+        textInput.value = "https://www.nexqr.studio/welcome";
+      }
+      generateQRCode().then(r => {
+        // additional preview update
+      }).catch(() => {});
+    }
+
+    // Event listeners
+    generateBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      generateQRCode();
+    });
+
+    downloadBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      downloadQR();
+    });
+
+    // optional: allow pressing Ctrl+Enter (Cmd+Enter) inside textarea to generate
+    textInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        generateQRCode();
+      }
+    });
+
+    // simple on-page load: generate starter QR code and prepare proper visual
+    // also handle color reset & consistency
+    window.addEventListener('DOMContentLoaded', () => {
+      initDefaultQR();
+      
+      // Enhance UX: reset status style on color pickers if needed, but no action needed
+      // Also, add small dynamic preview text update when manual text changes
+      textInput.addEventListener('input', () => {
+        let val = textInput.value;
+        if(val.trim().length === 0) {
+          qrContentPreviewSpan.innerText = "(waiting for content)";
+        } else {
+          let short = val.length > 48 ? val.substring(0, 45) + '...' : val;
+          qrContentPreviewSpan.innerText = short;
+        }
+      });
+    });
+    
+    // Add minor optional: For better user understanding of color changes: when color pickers changed,
+    // we don't auto generate but we show a hint (optional tooltip). Not intrusive, just style.
+    // Additionally set a small indicator. Not mandatory.
+    function subtleColorHint() {
+      const fg = fgColorPicker.value;
+      const bg = bgColorPicker.value;
+      if(fg.toUpperCase() === bg.toUpperCase()) {
+        setStatus('warning', '⚠️ Same foreground & background — QR will be invisible. Please adjust colors.', false);
+      } else {
+        // not override success message, only if status is not error/success, else reset when user generates.
+        if(!statusDiv.innerHTML.includes('error') && !statusDiv.innerHTML.includes('success')) {
+          setStatus('info', 'Ready — customize and hit Generate', false);
+        }
+      }
+    }
+    fgColorPicker.addEventListener('input', subtleColorHint);
+    bgColorPicker.addEventListener('input', subtleColorHint);
+    
+    // Additional sync: when size or error correction changed, notify via subtle status update (optional)
+    const optionElements = [sizeSelect, eccSelect, marginSelect];
+    optionElements.forEach(el => {
+      el.addEventListener('change', () => {
+        if(!statusDiv.innerHTML.includes('error') && !statusDiv.innerHTML.includes('success')) {
+          setStatus('info', '⚙️ Settings updated. Click "Generate QR Code" to apply.', false);
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>
